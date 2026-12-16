@@ -25,10 +25,10 @@ func PrintHelp():
     PrintLn("rmio_name:")
 
     for i : int = 0 count pinfunc_table.length:
+        Print("  {<18}", pinfunc_table[i].funcname)
         if i rem 4 == 3:
             PrintLn()
         endif
-        Print("  {<18}", pinfunc_table[i].funcname)
     endfor
     PrintLn()
     PrintLn()
@@ -71,7 +71,7 @@ func *Main():
             portnum = portpin[0].ord - Ord('0')
             pinstr = portpin[1:]
         else:
-            raise EUsage('portpin "{}" format error. Use 1A0, 1_A0 or GPIO1_A0')
+            raise EUsage('portpin "{}" format error. Use 1A0, 1_A0 or GPIO1_A0', portpin)
         endif
 
         if portnum < 0  or portnum > 2:
