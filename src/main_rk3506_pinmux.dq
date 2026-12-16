@@ -1,5 +1,154 @@
 use print
+use ./pinfunctable
+
+use vihal/platform
+use vihal/hwpins
+
+object EUsage(Exception):
+endobject
+
+func PrintHelp():
+    PrintLn("""
+    RK3506 PinMux Utility by nvitya
+
+    usage:
+       rk3506-pinmux <portpin> rmio=rmio_name | af=af_num [flags=OD,PU,PD,SLOW,FAST,STRONG,WEAK]
+
+    portpin: port+pin identification.
+       Examples: 1A0, 2_C7, GPIO0_A3
+
+    af_num: alternate function number, when not rmio
+       0-15
+
+    """)
+
+    PrintLn("rmio_name:")
+
+    for i : int = 0 count pinfunc_table.length:
+        if i rem 4 == 3:
+            PrintLn()
+        endif
+        Print("  {<18}", pinfunc_table[i].funcname)
+    endfor
+    PrintLn()
+    PrintLn()
+
+endfunc
 
 func *Main():
-    PrintLn('RK3506 PinMux Utility')
+
+    if ArgCount() < 3:
+        PrintHelp()
+        Exit(0)
+    endif
+
+    try:
+        var portpin : str = StrUpper(ArgStr(1))
+        var funcid  : str = StrUpper(ArgStr(2))
+        var flags   : [*] str = []
+        if ArgCount() > 3:
+            var fstr : str = StrUpper(ArgStr(3))
+            if fstr.IndexOf('FLAGS=') <> 0:
+                raise EUsage('FLAGS= expected at the third argument')
+            endif
+            // prepare the flags for the indexof searches:
+            flags = StrSplit(fstr[6:], ",")
+        endif
+
+        var pinstr  : str
+        var portnum : int = -1
+        var pinnum  : int = -1
+
+        // detect the port+pin formats
+
+        if portpin.length == 8 and portpin.IndexOf('GPIO') == 0:
+            portnum = portpin[4].ord - Ord('0')
+            pinstr = portpin[6:]
+        elif portpin.length == 4 and portpin[1] == '_':
+            portnum = portpin[0].ord - Ord('0')
+            pinstr = portpin[2:]
+        elif portpin.length == 3:
+            portnum = portpin[0].ord - Ord('0')
+            pinstr = portpin[1:]
+        else:
+            raise EUsage('portpin "{}" format error. Use 1A0, 1_A0 or GPIO1_A0')
+        endif
+
+        if portnum < 0  or portnum > 2:
+            raise EUsage('invalid port number. Allowed range: 0-2')
+        endif
+
+        //PrintLn('pinstr="{}"', pinstr)
+        if pinstr.length == 2:
+            var blockid : int = pinstr[0].ord - Ord('A')
+            var subnum  : int = pinstr[1].ord - Ord('0')
+            if 0 <= blockid <= 3  and 0 <= subnum <= 7:
+                pinnum = blockid * 8 + subnum
+            endif
+        endif
+
+        if pinnum < 0:
+            raise EUsage('Pin format error. A0..A7, B0..B7, C0..C7, D0..D7')
+        endif
+
+        // pin function
+        var rmioid : int = -1
+        var afid   : int = -1
+
+        if funcid.IndexOf('RMIO=') == 0:
+            var fnname : str = funcid[5:]
+            rmioid = FindRmioId(fnname)
+            if rmioid < 0:
+                raise EUsage('Unknown RMIO ID: "{}"', fnname)
+            endif
+        elif funcid.IndexOf('AF=') == 0:
+            var afstr : str = funcid[3:]
+            afid = StrToInt(afstr, -1)
+            if afid < 0 or afid > 31:
+                raise EUsage('Invalid AF number: "{}"', afstr)
+            endif
+        else:
+            raise EUsage("RMIO= or AF= is expected")
+        endif
+
+        // prepare pin-flags "OD,PU,PD,SLOW,FAST,STRONG,WEAK"
+        var pinflags : uint = 0
+        for fls : str in flags:
+            if   fls == 'PU':      pinflags |= PINCFG_PULLUP
+            elif fls == 'PD':      pinflags |= PINCFG_PULLDOWN
+            elif fls == 'OD':      pinflags |= PINCFG_OPENDRAIN
+            elif fls == 'SLOW':    pinflags |= PINCFG_SPEED_SLOW
+            elif fls == 'FAST':    pinflags |= PINCFG_SPEED_FAST
+            elif fls == 'STRONG':  pinflags |= PINCFG_DRIVE_STRONG
+            elif fls == 'WEAK':    pinflags |= PINCFG_DRIVE_WEAK
+            else:
+                raise EUsage('Unknown pin flag "{}"', fls)
+            endif
+        endfor
+
+        var port_pin : str = Format('GPIO{}_{}', [portnum, pinstr])
+        PrintLn('{} <- {}', [port_pin, funcid])
+        //PrintLn('funcid: {}', funcid)
+
+        // Set the pin using VIHAL
+        if rmioid >= 0:
+            if not PinSetupRmio(portnum, pinnum, rmioid, pinflags):
+                raise EUsage("Error setting RMIO")
+            endif
+            PrintLn('{} <- {} was set successfully.', [port_pin, funcid])
+
+        elif afid >= 0:
+            if not PinSetup(portnum, pinnum, pinflags | PINCFG_AF_0 | afid << PINCFG_AF_SHIFT):
+                raise EUsage("Error setting AF")
+            endif
+        else:
+            raise EUsage('internal error.')
+        endif
+        PrintLn('  OK')
+
+    except EUsage as e:
+        // no backtrace for this
+        PrintLn('Usage Error: {}', e.message)
+        Exit(1)
+    endtry
 endfunc
