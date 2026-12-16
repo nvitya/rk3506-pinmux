@@ -1,0 +1,5 @@
+use print
+
+func *Main():
+    PrintLn('RK3506 PinMux Utility')
+endfunc

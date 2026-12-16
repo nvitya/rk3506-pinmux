@@ -1,0 +1,4 @@
+
+#define MCU_RK3506
+#include "vihal/arma/rk/rk_mcus.dqi"
+

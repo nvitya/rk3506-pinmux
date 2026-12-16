@@ -1,3 +1,6 @@
+.dqbuild
+rk3506-pinmux
+
 # Prerequisites
 *.d
 

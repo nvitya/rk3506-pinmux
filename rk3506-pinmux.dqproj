@@ -1,0 +1,21 @@
+// Pinmux utility for the RK3506
+
+target      = 'armhf-linux'
+
+main = "src/main_rk3506_pinmux.dq"
+pkg  = "vihal_board:board"
+
+output    = '\{PROJECT_NAME}'
+build_tag = '\{PROJECT_NAME}'
+
+link     = true
+
+optlevel  = 0
+lto       = false
+debuginfo = true
+
+// statically linked starts the debug session faster
+static = true
+
+// On windows provide a compatible sysroot:
+// sysroot = "c:/develstuff/sysroot_armhf"

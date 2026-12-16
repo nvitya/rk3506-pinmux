@@ -1,0 +1,7 @@
+{
+  "dq.debugTarget": "rk3506-pinmux",
+  "dq.debugCwd":    ".",
+
+  "dq.languageServerProject": "rk3506-pinmux.dqproj",
+  "dq.languageServerPath": "dq-comp"
+}
