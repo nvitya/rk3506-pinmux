@@ -1,5 +1,6 @@
 use print
 use ./pinfunctable
+use ./version
 
 use vihal/platform
 use vihal/hwpins
@@ -9,7 +10,7 @@ endobject
 
 func PrintHelp():
     PrintLn("""
-    RK3506 PinMux Utility by nvitya
+    RK3506 PinMux Utility by nvitya - v\{VERSION}
 
     usage:
        rk3506-pinmux <portpin> rmio=rmio_name | af=af_num [flags=OD,PU,PD,SLOW,FAST,STRONG,WEAK]
@@ -114,13 +115,13 @@ func *Main():
         // prepare pin-flags "OD,PU,PD,SLOW,FAST,STRONG,WEAK"
         var pinflags : uint = 0
         for fls : str in flags:
-            if   fls == 'PU':      pinflags |= PINCFG_PULLUP
-            elif fls == 'PD':      pinflags |= PINCFG_PULLDOWN
-            elif fls == 'OD':      pinflags |= PINCFG_OPENDRAIN
-            elif fls == 'SLOW':    pinflags |= PINCFG_SPEED_SLOW
-            elif fls == 'FAST':    pinflags |= PINCFG_SPEED_FAST
-            elif fls == 'STRONG':  pinflags |= PINCFG_DRIVE_STRONG
-            elif fls == 'WEAK':    pinflags |= PINCFG_DRIVE_WEAK
+            if   fls == 'PU'  or fls == 'PULLUP':      pinflags |= PINCFG_PULLUP
+            elif fls == 'PD'  or fls == 'PULLDOWN':    pinflags |= PINCFG_PULLDOWN
+            elif fls == 'OD'  or fls == 'OPENDRAIN':   pinflags |= PINCFG_OPENDRAIN
+            elif fls == 'SLOW'  or fls == 'SPEED_SLOW':    pinflags |= PINCFG_SPEED_SLOW
+            elif fls == 'FAST'  or fls == 'SPEED_FAST':    pinflags |= PINCFG_SPEED_FAST
+            elif fls == 'STRONG'  or fls == 'DRIVE_STRONG':  pinflags |= PINCFG_DRIVE_STRONG
+            elif fls == 'WEAK'    or fls == 'DRIVE_WEAK':    pinflags |= PINCFG_DRIVE_WEAK
             else:
                 raise EUsage('Unknown pin flag "{}"', fls)
             endif
@@ -135,8 +136,6 @@ func *Main():
             if not PinSetupRmio(portnum, pinnum, rmioid, pinflags):
                 raise EUsage("Error setting RMIO")
             endif
-            PrintLn('{} <- {} was set successfully.', [port_pin, funcid])
-
         elif afid >= 0:
             if not PinSetup(portnum, pinnum, pinflags | PINCFG_AF_0 | afid << PINCFG_AF_SHIFT):
                 raise EUsage("Error setting AF")

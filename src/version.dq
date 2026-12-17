@@ -1,0 +1,5 @@
+
+const VERSION : rostr = '1.0'
+/*
+1.0: initial version
+*/
